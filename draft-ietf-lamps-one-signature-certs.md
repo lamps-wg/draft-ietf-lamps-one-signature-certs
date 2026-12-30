@@ -7,7 +7,7 @@ replaces: draft-santesson-one-signature-certs
 
 docname: draft-ietf-lamps-one-signature-certs-latest
 submissiontype: IETF  # also: "independent", "editorial", "IAB", or "IRTF"
-date: 2026-10-27
+date: 2026-12-30
 consensus: true
 v: 3
 # area: Security
@@ -154,6 +154,18 @@ This document takes this one step further and allows validation at any time in t
 
 An alternate approach for a single signature credential could have certified the hash value of the to-be-signed document. This approach was not taken because verification would be different than other digitally signed documents.  The approach taken allows existing certificate path validation and digital signature validation implementations to process certificates that are associated with one and only one document signature.
 
+### Extension Criticality
+
+The signedDocumentBinding extension never renders the certificate itself invalid. For a relying party that checks it, it can at most affect the outcome of validating a particular signed document.
+
+An extension whose content can render the certificate itself invalid, such as name constraints, must be marked critical {{RFC5280}}. A certificate that does not satisfy the constraint fails path validation. An extension that only defines what the certificate may be used for, such as the extended key usage extension, does not render the certificate itself invalid and MAY, at the option of the issuer, be marked critical or non-critical {{RFC5280}}. The signedDocumentBinding extension is of the latter kind, and therefore belongs to the category of extensions for which criticality is not required.
+
+This extension is useful even when set to non-critical. When present, and regardless of criticality, the extension always improves the protection of the signer: it prevents the signer from being held accountable for any signature that does not match the content it records.
+
+Issuing certificates whose key is used to sign a single document is common practice even without this extension. Such signature services commonly keep audit records binding each issued certificate to the document that was signed. Including the signedDocumentBinding extension increases the protection of both the signer and the verifier, even when non-critical, and introduces no new threat compared with a certificate that does not carry the extension.
+
+Electronic signatures are created and validated under many different assurance levels. An issuer for which marking this extension critical is appropriate can do so; this specification does not assume that every signing implementation requires this information to be marked critical.
+
 ## Basic features
 
 One signature certificates have the following common characteristics:
@@ -226,13 +238,13 @@ Such a certificate MUST assert either the key usage digitalSignature (0) or nonR
 
 ## The signedDocumentBinding extension
 
-The signedDocumentBinding extension binds a certificate to a specific signed content. When present, conforming CAs SHOULD mark this extension as non-critical.
+The signedDocumentBinding extension binds a certificate to a specific signed content. Conforming CAs MAY mark this extension as critical or non-critical.
 
 
     name           id-pe-signedDocumentBinding
     OID            { id-pe 37 }
     syntax         SignedDocumentBinding
-    criticality    SHOULD be FALSE
+    criticality    MAY be TRUE or FALSE
 
     SignedDocumentBinding ::= SEQUENCE {
     dataTbsHash     OCTET STRING,
@@ -267,7 +279,7 @@ In this case, the `dataTbsHash` value is the hash of the exact data that is sign
 Examples include:
 
 - For Extensible Markup Language (XML) Signatures {{XMLDSIG11}}, the hash of the SignedInfo element.
-- For CMS Signatures {{RFC5652}}, the Distinguished Encoding Rules (DER)-encoded SignedAttributes structure.
+- For CMS Signatures {{RFC5652}}, the Distinguished Encoding Rules (DER) encoding of the signed attributes, as the SET OF used as input to the signature.
 - For other formats, the data structure input directly to the signature algorithm.
 
 This `bindingType` MUST NOT be used when the data to be signed includes either the signer certificate itself or a hash of the signer certificate. This includes JavaScript Object Notation (JSON) Web Signature (JWS) and Concise Binary Object Representation (CBOR) Object Signing and Encryption (COSE) signed documents that can include signer certificates in the protected header. JWS signatures {{RFC7515}} MUST use the id-bt-jws `bindingType` and COSE signatures {{RFC8152}} MUST use the id-bt-cose binding type.
@@ -277,7 +289,9 @@ This `bindingType` MUST NOT be used when the data to be signed includes either t
 Identifier: id-bt-cades
 
 For CMS {{RFC5652}} or European Telecommunications Standards Institute (ETSI) CAdES {{CADES}} signatures incorporating SigningCertificate or SigningCertificateV2 attributes {{RFC5035}} in signedAttrs,
-the `dataTbsHash` value is computed over the DER encoding of SignerInfo excluding any instances of SigningCertificate or SigningCertificateV2 attributes from the SignedAttributes set.
+the `dataTbsHash` value is computed over the signedAttrs, with any SigningCertificate and SigningCertificateV2 attributes removed and the remaining attributes DER-encoded as a SET OF.
+
+This is the same encoding that CMS uses when it takes signedAttrs as input to the signature {{RFC5652}}: the implicit tag of the signedAttrs field is replaced by the universal SET OF tag. The only difference here is that the SigningCertificate and SigningCertificateV2 attributes are excluded.
 
 This `bindingType` also applies to Portable Document Format (PDF) {{ISOPDF2}} and ETSI PDF Advanced Electronic Signatures (PAdES) {{PADES}} signed documents when applicable due to its use of CMS for signing.
 
@@ -351,7 +365,7 @@ This section includes the ASN.1 module {{X680}} for the signedDocumentBinding ce
 
        -- bindingType identifiers
 
-       id-bt OBJECT IDENTIFIER ::= {id-pkix TBD}
+       id-bt OBJECT IDENTIFIER ::= {id-pkix 26}
        id-bt-cades OBJECT IDENTIFIER ::= {id-bt 1}
        id-bt-xades OBJECT IDENTIFIER ::= {id-bt 2}
        id-bt-jws OBJECT IDENTIFIER ::= {id-bt 3}
@@ -378,11 +392,19 @@ The security model of this specification states that the associated private key 
 
 When verified, the signedDocumentBinding extension provides an additional safeguard against the use of the certificate for any signature other than the one for which it was issued.
 
+## Extension Criticality
+
+When the signedDocumentBinding extension is not marked critical, a relying party may use the certificate to validate a signature without recognizing that the extension is present, and therefore without verifying that the signed content matches the content for which the certificate was issued. Such a relying party gains none of the additional protection the extension can provide and accepts the signature on the same basis as a comparable certificate without the extension present.
+
+## Private Key Destruction
+
+A private key can be considered destroyed only to the extent that the algorithm and key size are themselves secure. Any private key can be recreated from its corresponding public key if the algorithm with the chosen key length is broken. This must be taken into account when choosing and accepting key sizes and algorithms, in particular in view of the emerging threat from quantum computers. The choice of keys and algorithms is outside the scope of this document.
+
 # IANA Considerations {#iana}
 
 IANA has registered id-pe-signedDocumentBinding (id-pe 37) in the SMI Security for PKIX Certificate Extension registry.
 
-IANA is requested to assign an OBJECT IDENTIFIER for id-bt from the SMI Security for PKIX arc (id-pkix), for use as the arc for the signed document binding type identifiers defined in this document.
+IANA has assigned the object identifier id-pkix 26 (1.3.6.1.5.5.7.26) to id-bt in the SMI Security for PKIX arc (id-pkix), for use as the arc for the signed document binding type identifiers defined in this document.
 
 IANA is requested to assign an OBJECT IDENTIFIER for the ASN.1 module defined in this document.
 
@@ -402,11 +424,9 @@ extension, and includes the signedDocumentBinding extension. In both
 examples the data to be signed is hashed with SHA-256, and the dataTbsHash
 value is the 32-octet sequence 0x01 0x02 ... 0x20.
 
-Note: The id-bt arc has not yet been assigned by IANA. These examples
-anticipate the assignment of 1.3.6.1.5.5.7.26 to id-bt; the CAdES binding
-example below therefore encodes id-bt-cades as 1.3.6.1.5.5.7.26.1
-({ id-bt 1 }). Should IANA assign a different value to the id-bt arc
-(see {{iana}}), these examples will be regenerated to align with it.
+Note: id-bt is assigned the value 1.3.6.1.5.5.7.26 (id-pkix 26); see
+{{iana}}. The CAdES binding example below therefore encodes id-bt-cades
+as 1.3.6.1.5.5.7.26.1 ({ id-bt 1 }).
 
 ## Certificate with Default Binding
 
@@ -464,4 +484,7 @@ value contains the dataTbsHash, hashAlg, and bindingType fields:
 # Acknowledgments
 {:numbered="false"}
 
-TODO acknowledge.
+The authors are grateful for the review and comments provided by the
+following members of the LAMPS working group, which improved this
+document: Corey Bonnell, Stephen Farrell, Scott Fluhrer, Simon Josefsson,
+John Kemp, François Rousseau, Sean Turner, Carl Wallace, and Guilin Wang.
