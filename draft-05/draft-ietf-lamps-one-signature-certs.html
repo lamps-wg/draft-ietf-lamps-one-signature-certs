@@ -10,25 +10,25 @@
 <meta content="
        This document defines the signedDocumentBinding certificate extension, which binds a certificate to the signed content of a single digital signature. Each certificate is created at the time of signing; the associated signing key is generated for the sole purpose of producing that one signature, is used for no other purpose, and is destroyed immediately afterwards. Certificates carrying this extension are intended to be issued without a revocation mechanism and with no expiration, which simplifies long-term validation. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="certificate" name="keyword">
 <meta content="signature" name="keyword">
 <meta content="X.509" name="keyword">
 <meta content="draft-ietf-lamps-one-signature-certs-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.13.4
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-ietf-lamps-one-signature-certs.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1029,7 +1029,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1148,6 +1148,11 @@ svg {
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
                 <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-design-rationale" class="internal xref">Design Rationale</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1.2.1">
+                    <p id="section-toc.1-1.1.2.1.2.1.1" class="keepWithNext"><a href="#section-1.1.1" class="auto internal xref">1.1.1</a>.  <a href="#name-extension-criticality" class="internal xref">Extension Criticality</a></p>
+</li>
+                </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
                 <p id="section-toc.1-1.1.2.2.1"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-basic-features" class="internal xref">Basic features</a></p>
@@ -1156,7 +1161,7 @@ svg {
                     <p id="section-toc.1-1.1.2.2.2.1.1" class="keepWithNext"><a href="#section-1.2.1" class="auto internal xref">1.2.1</a>.  <a href="#name-revocation" class="internal xref">Revocation</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2.2.2">
-                    <p id="section-toc.1-1.1.2.2.2.2.1" class="keepWithNext"><a href="#section-1.2.2" class="auto internal xref">1.2.2</a>.  <a href="#name-ca-certificate-validity" class="internal xref">CA certificate validity</a></p>
+                    <p id="section-toc.1-1.1.2.2.2.2.1"><a href="#section-1.2.2" class="auto internal xref">1.2.2</a>.  <a href="#name-ca-certificate-validity" class="internal xref">CA certificate validity</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2.2.3">
                     <p id="section-toc.1-1.1.2.2.2.3.1"><a href="#section-1.2.3" class="auto internal xref">1.2.3</a>.  <a href="#name-key-usage" class="internal xref">Key usage</a></p>
@@ -1210,6 +1215,12 @@ svg {
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
                 <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-signed-document-binding" class="internal xref">Signed Document Binding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-extension-criticality-2" class="internal xref">Extension Criticality</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-private-key-destruction" class="internal xref">Private Key Destruction</a></p>
 </li>
             </ul>
 </li>
@@ -1280,6 +1291,18 @@ svg {
 <a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-design-rationale" class="section-name selfRef">Design Rationale</a>
         </h3>
 <p id="section-1.1-1">An alternate approach for a single signature credential could have certified the hash value of the to-be-signed document. This approach was not taken because verification would be different than other digitally signed documents.  The approach taken allows existing certificate path validation and digital signature validation implementations to process certificates that are associated with one and only one document signature.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<div id="extension-criticality">
+<section id="section-1.1.1">
+          <h4 id="name-extension-criticality">
+<a href="#section-1.1.1" class="section-number selfRef">1.1.1. </a><a href="#name-extension-criticality" class="section-name selfRef">Extension Criticality</a>
+          </h4>
+<p id="section-1.1.1-1">The signedDocumentBinding extension never renders the certificate itself invalid. For a relying party that checks it, it can at most affect the outcome of validating a particular signed document.<a href="#section-1.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1.1-2">An extension whose content can render the certificate itself invalid, such as name constraints, must be marked critical <span>[<a href="#RFC5280" class="cite xref">RFC5280</a>]</span>. A certificate that does not satisfy the constraint fails path validation. An extension that only defines what the certificate may be used for, such as the extended key usage extension, does not render the certificate itself invalid and <span class="bcp14">MAY</span>, at the option of the issuer, be marked critical or non-critical <span>[<a href="#RFC5280" class="cite xref">RFC5280</a>]</span>. The signedDocumentBinding extension is of the latter kind, and therefore belongs to the category of extensions for which criticality is not required.<a href="#section-1.1.1-2" class="pilcrow">¶</a></p>
+<p id="section-1.1.1-3">This extension is useful even when set to non-critical. When present, and regardless of criticality, the extension always improves the protection of the signer: it prevents the signer from being held accountable for any signature that does not match the content it records.<a href="#section-1.1.1-3" class="pilcrow">¶</a></p>
+<p id="section-1.1.1-4">Issuing certificates whose key is used to sign a single document is common practice even without this extension. Such signature services commonly keep audit records binding each issued certificate to the document that was signed. Including the signedDocumentBinding extension increases the protection of both the signer and the verifier, even when non-critical, and introduces no new threat compared with a certificate that does not carry the extension.<a href="#section-1.1.1-4" class="pilcrow">¶</a></p>
+<p id="section-1.1.1-5">Electronic signatures are created and validated under many different assurance levels. An issuer for which marking this extension critical is appropriate can do so; this specification does not assume that every signing implementation requires this information to be marked critical.<a href="#section-1.1.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="basic-features">
@@ -1382,13 +1405,13 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
         <h3 id="name-the-signeddocumentbinding-e">
 <a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-the-signeddocumentbinding-e" class="section-name selfRef">The signedDocumentBinding extension</a>
         </h3>
-<p id="section-3.1-1">The signedDocumentBinding extension binds a certificate to a specific signed content. When present, conforming CAs <span class="bcp14">SHOULD</span> mark this extension as non-critical.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.1-1">The signedDocumentBinding extension binds a certificate to a specific signed content. Conforming CAs <span class="bcp14">MAY</span> mark this extension as critical or non-critical.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-3.1-2">
 <pre>
 name           id-pe-signedDocumentBinding
 OID            { id-pe 37 }
 syntax         SignedDocumentBinding
-criticality    SHOULD be FALSE
+criticality    MAY be TRUE or FALSE
 
 SignedDocumentBinding ::= SEQUENCE {
 dataTbsHash     OCTET STRING,
@@ -1426,7 +1449,7 @@ In this case, the <code>dataTbsHash</code> value is the hash of the exact data t
               <p id="section-3.2.1-3.1.1">For Extensible Markup Language (XML) Signatures <span>[<a href="#XMLDSIG11" class="cite xref">XMLDSIG11</a>]</span>, the hash of the SignedInfo element.<a href="#section-3.2.1-3.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-3.2.1-3.2">
-              <p id="section-3.2.1-3.2.1">For CMS Signatures <span>[<a href="#RFC5652" class="cite xref">RFC5652</a>]</span>, the Distinguished Encoding Rules (DER)-encoded SignedAttributes structure.<a href="#section-3.2.1-3.2.1" class="pilcrow">¶</a></p>
+              <p id="section-3.2.1-3.2.1">For CMS Signatures <span>[<a href="#RFC5652" class="cite xref">RFC5652</a>]</span>, the Distinguished Encoding Rules (DER) encoding of the signed attributes, as the SET OF used as input to the signature.<a href="#section-3.2.1-3.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-3.2.1-3.3">
               <p id="section-3.2.1-3.3.1">For other formats, the data structure input directly to the signature algorithm.<a href="#section-3.2.1-3.3.1" class="pilcrow">¶</a></p>
@@ -1442,8 +1465,9 @@ In this case, the <code>dataTbsHash</code> value is the hash of the exact data t
           </h4>
 <p id="section-3.2.2-1">Identifier: id-bt-cades<a href="#section-3.2.2-1" class="pilcrow">¶</a></p>
 <p id="section-3.2.2-2">For CMS <span>[<a href="#RFC5652" class="cite xref">RFC5652</a>]</span> or European Telecommunications Standards Institute (ETSI) CAdES <span>[<a href="#CADES" class="cite xref">CADES</a>]</span> signatures incorporating SigningCertificate or SigningCertificateV2 attributes <span>[<a href="#RFC5035" class="cite xref">RFC5035</a>]</span> in signedAttrs,
-the <code>dataTbsHash</code> value is computed over the DER encoding of SignerInfo excluding any instances of SigningCertificate or SigningCertificateV2 attributes from the SignedAttributes set.<a href="#section-3.2.2-2" class="pilcrow">¶</a></p>
-<p id="section-3.2.2-3">This <code>bindingType</code> also applies to Portable Document Format (PDF) <span>[<a href="#ISOPDF2" class="cite xref">ISOPDF2</a>]</span> and ETSI PDF Advanced Electronic Signatures (PAdES) <span>[<a href="#PADES" class="cite xref">PADES</a>]</span> signed documents when applicable due to its use of CMS for signing.<a href="#section-3.2.2-3" class="pilcrow">¶</a></p>
+the <code>dataTbsHash</code> value is computed over the signedAttrs, with any SigningCertificate and SigningCertificateV2 attributes removed and the remaining attributes DER-encoded as a SET OF.<a href="#section-3.2.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-3">This is the same encoding that CMS uses when it takes signedAttrs as input to the signature <span>[<a href="#RFC5652" class="cite xref">RFC5652</a>]</span>: the implicit tag of the signedAttrs field is replaced by the universal SET OF tag. The only difference here is that the SigningCertificate and SigningCertificateV2 attributes are excluded.<a href="#section-3.2.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-4">This <code>bindingType</code> also applies to Portable Document Format (PDF) <span>[<a href="#ISOPDF2" class="cite xref">ISOPDF2</a>]</span> and ETSI PDF Advanced Electronic Signatures (PAdES) <span>[<a href="#PADES" class="cite xref">PADES</a>]</span> signed documents when applicable due to its use of CMS for signing.<a href="#section-3.2.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="xades-binding">
@@ -1529,7 +1553,7 @@ The protected header and any unprotected header parameters <span class="bcp14">M
 
    -- bindingType identifiers
 
-   id-bt OBJECT IDENTIFIER ::= {id-pkix TBD}
+   id-bt OBJECT IDENTIFIER ::= {id-pkix 26}
    id-bt-cades OBJECT IDENTIFIER ::= {id-bt 1}
    id-bt-xades OBJECT IDENTIFIER ::= {id-bt 2}
    id-bt-jws OBJECT IDENTIFIER ::= {id-bt 3}
@@ -1566,6 +1590,22 @@ The protected header and any unprotected header parameters <span class="bcp14">M
 <p id="section-5.2-4">When verified, the signedDocumentBinding extension provides an additional safeguard against the use of the certificate for any signature other than the one for which it was issued.<a href="#section-5.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
+<div id="extension-criticality-1">
+<section id="section-5.3">
+        <h3 id="name-extension-criticality-2">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-extension-criticality-2" class="section-name selfRef">Extension Criticality</a>
+        </h3>
+<p id="section-5.3-1">When the signedDocumentBinding extension is not marked critical, a relying party may use the certificate to validate a signature without recognizing that the extension is present, and therefore without verifying that the signed content matches the content for which the certificate was issued. Such a relying party gains none of the additional protection the extension can provide and accepts the signature on the same basis as a comparable certificate without the extension present.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="private-key-destruction">
+<section id="section-5.4">
+        <h3 id="name-private-key-destruction">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-private-key-destruction" class="section-name selfRef">Private Key Destruction</a>
+        </h3>
+<p id="section-5.4-1">A private key can be considered destroyed only to the extent that the algorithm and key size are themselves secure. Any private key can be recreated from its corresponding public key if the algorithm with the chosen key length is broken. This must be taken into account when choosing and accepting key sizes and algorithms, in particular in view of the emerging threat from quantum computers. The choice of keys and algorithms is outside the scope of this document.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="iana">
@@ -1574,7 +1614,7 @@ The protected header and any unprotected header parameters <span class="bcp14">M
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
 <p id="section-6-1">IANA has registered id-pe-signedDocumentBinding (id-pe 37) in the SMI Security for PKIX Certificate Extension registry.<a href="#section-6-1" class="pilcrow">¶</a></p>
-<p id="section-6-2">IANA is requested to assign an OBJECT IDENTIFIER for id-bt from the SMI Security for PKIX arc (id-pkix), for use as the arc for the signed document binding type identifiers defined in this document.<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-2">IANA has assigned the object identifier id-pkix 26 (1.3.6.1.5.5.7.26) to id-bt in the SMI Security for PKIX arc (id-pkix), for use as the arc for the signed document binding type identifiers defined in this document.<a href="#section-6-2" class="pilcrow">¶</a></p>
 <p id="section-6-3">IANA is requested to assign an OBJECT IDENTIFIER for the ASN.1 module defined in this document.<a href="#section-6-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1710,11 +1750,9 @@ usage as a critical extension, includes an authorityKeyIdentifier
 extension, and includes the signedDocumentBinding extension. In both
 examples the data to be signed is hashed with SHA-256, and the dataTbsHash
 value is the 32-octet sequence 0x01 0x02 ... 0x20.<a href="#appendix-A-2" class="pilcrow">¶</a></p>
-<p id="appendix-A-3">Note: The id-bt arc has not yet been assigned by IANA. These examples
-anticipate the assignment of 1.3.6.1.5.5.7.26 to id-bt; the CAdES binding
-example below therefore encodes id-bt-cades as 1.3.6.1.5.5.7.26.1
-({ id-bt 1 }). Should IANA assign a different value to the id-bt arc
-(see <a href="#iana" class="auto internal xref">Section 6</a>), these examples will be regenerated to align with it.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
+<p id="appendix-A-3">Note: id-bt is assigned the value 1.3.6.1.5.5.7.26 (id-pkix 26); see
+<a href="#iana" class="auto internal xref">Section 6</a>. The CAdES binding example below therefore encodes id-bt-cades
+as 1.3.6.1.5.5.7.26.1 ({ id-bt 1 }).<a href="#appendix-A-3" class="pilcrow">¶</a></p>
 <div id="certificate-with-default-binding">
 <section id="appendix-A.1">
         <h3 id="name-certificate-with-default-bi">

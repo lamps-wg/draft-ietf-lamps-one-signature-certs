@@ -69,6 +69,7 @@ Table of Contents
 
    1.  Introduction
      1.1.  Design Rationale
+       1.1.1.  Extension Criticality
      1.2.  Basic features
        1.2.1.  Revocation
        1.2.2.  CA certificate validity
@@ -87,6 +88,8 @@ Table of Contents
    5.  Security Considerations
      5.1.  Certificates Without Revocation
      5.2.  Signed Document Binding
+     5.3.  Extension Criticality
+     5.4.  Private Key Destruction
    6.  IANA Considerations
    7.  References
      7.1.  Normative References
@@ -141,6 +144,43 @@ Table of Contents
    certificate path validation and digital signature validation
    implementations to process certificates that are associated with one
    and only one document signature.
+
+1.1.1.  Extension Criticality
+
+   The signedDocumentBinding extension never renders the certificate
+   itself invalid.  For a relying party that checks it, it can at most
+   affect the outcome of validating a particular signed document.
+
+   An extension whose content can render the certificate itself invalid,
+   such as name constraints, must be marked critical [RFC5280].  A
+   certificate that does not satisfy the constraint fails path
+   validation.  An extension that only defines what the certificate may
+   be used for, such as the extended key usage extension, does not
+   render the certificate itself invalid and MAY, at the option of the
+   issuer, be marked critical or non-critical [RFC5280].  The
+   signedDocumentBinding extension is of the latter kind, and therefore
+   belongs to the category of extensions for which criticality is not
+   required.
+
+   This extension is useful even when set to non-critical.  When
+   present, and regardless of criticality, the extension always improves
+   the protection of the signer: it prevents the signer from being held
+   accountable for any signature that does not match the content it
+   records.
+
+   Issuing certificates whose key is used to sign a single document is
+   common practice even without this extension.  Such signature services
+   commonly keep audit records binding each issued certificate to the
+   document that was signed.  Including the signedDocumentBinding
+   extension increases the protection of both the signer and the
+   verifier, even when non-critical, and introduces no new threat
+   compared with a certificate that does not carry the extension.
+
+   Electronic signatures are created and validated under many different
+   assurance levels.  An issuer for which marking this extension
+   critical is appropriate can do so; this specification does not assume
+   that every signing implementation requires this information to be
+   marked critical.
 
 1.2.  Basic features
 
@@ -317,13 +357,13 @@ Table of Contents
 3.1.  The signedDocumentBinding extension
 
    The signedDocumentBinding extension binds a certificate to a specific
-   signed content.  When present, conforming CAs SHOULD mark this
-   extension as non-critical.
+   signed content.  Conforming CAs MAY mark this extension as critical
+   or non-critical.
 
    name           id-pe-signedDocumentBinding
    OID            { id-pe 37 }
    syntax         SignedDocumentBinding
-   criticality    SHOULD be FALSE
+   criticality    MAY be TRUE or FALSE
 
    SignedDocumentBinding ::= SEQUENCE {
    dataTbsHash     OCTET STRING,
@@ -384,7 +424,8 @@ Table of Contents
       hash of the SignedInfo element.
 
    *  For CMS Signatures [RFC5652], the Distinguished Encoding Rules
-      (DER)-encoded SignedAttributes structure.
+      (DER) encoding of the signed attributes, as the SET OF used as
+      input to the signature.
 
    *  For other formats, the data structure input directly to the
       signature algorithm.
@@ -405,9 +446,15 @@ Table of Contents
    For CMS [RFC5652] or European Telecommunications Standards Institute
    (ETSI) CAdES [CADES] signatures incorporating SigningCertificate or
    SigningCertificateV2 attributes [RFC5035] in signedAttrs, the
-   dataTbsHash value is computed over the DER encoding of SignerInfo
-   excluding any instances of SigningCertificate or SigningCertificateV2
-   attributes from the SignedAttributes set.
+   dataTbsHash value is computed over the signedAttrs, with any
+   SigningCertificate and SigningCertificateV2 attributes removed and
+   the remaining attributes DER-encoded as a SET OF.
+
+   This is the same encoding that CMS uses when it takes signedAttrs as
+   input to the signature [RFC5652]: the implicit tag of the signedAttrs
+   field is replaced by the universal SET OF tag.  The only difference
+   here is that the SigningCertificate and SigningCertificateV2
+   attributes are excluded.
 
    This bindingType also applies to Portable Document Format (PDF)
    [ISOPDF2] and ETSI PDF Advanced Electronic Signatures (PAdES) [PADES]
@@ -498,7 +545,7 @@ Table of Contents
 
       -- bindingType identifiers
 
-      id-bt OBJECT IDENTIFIER ::= {id-pkix TBD}
+      id-bt OBJECT IDENTIFIER ::= {id-pkix 26}
       id-bt-cades OBJECT IDENTIFIER ::= {id-bt 1}
       id-bt-xades OBJECT IDENTIFIER ::= {id-bt 2}
       id-bt-jws OBJECT IDENTIFIER ::= {id-bt 3}
@@ -548,14 +595,36 @@ Table of Contents
    additional safeguard against the use of the certificate for any
    signature other than the one for which it was issued.
 
+5.3.  Extension Criticality
+
+   When the signedDocumentBinding extension is not marked critical, a
+   relying party may use the certificate to validate a signature without
+   recognizing that the extension is present, and therefore without
+   verifying that the signed content matches the content for which the
+   certificate was issued.  Such a relying party gains none of the
+   additional protection the extension can provide and accepts the
+   signature on the same basis as a comparable certificate without the
+   extension present.
+
+5.4.  Private Key Destruction
+
+   A private key can be considered destroyed only to the extent that the
+   algorithm and key size are themselves secure.  Any private key can be
+   recreated from its corresponding public key if the algorithm with the
+   chosen key length is broken.  This must be taken into account when
+   choosing and accepting key sizes and algorithms, in particular in
+   view of the emerging threat from quantum computers.  The choice of
+   keys and algorithms is outside the scope of this document.
+
 6.  IANA Considerations
 
    IANA has registered id-pe-signedDocumentBinding (id-pe 37) in the SMI
    Security for PKIX Certificate Extension registry.
 
-   IANA is requested to assign an OBJECT IDENTIFIER for id-bt from the
-   SMI Security for PKIX arc (id-pkix), for use as the arc for the
-   signed document binding type identifiers defined in this document.
+   IANA has assigned the object identifier id-pkix 26 (1.3.6.1.5.5.7.26)
+   to id-bt in the SMI Security for PKIX arc (id-pkix), for use as the
+   arc for the signed document binding type identifiers defined in this
+   document.
 
    IANA is requested to assign an OBJECT IDENTIFIER for the ASN.1 module
    defined in this document.
@@ -693,12 +762,9 @@ Appendix A.  Example Certificates
    signed is hashed with SHA-256, and the dataTbsHash value is the
    32-octet sequence 0x01 0x02 ... 0x20.
 
-   Note: The id-bt arc has not yet been assigned by IANA.  These
-   examples anticipate the assignment of 1.3.6.1.5.5.7.26 to id-bt; the
-   CAdES binding example below therefore encodes id-bt-cades as
-   1.3.6.1.5.5.7.26.1 ({ id-bt 1 }).  Should IANA assign a different
-   value to the id-bt arc (see Section 6), these examples will be
-   regenerated to align with it.
+   Note: id-bt is assigned the value 1.3.6.1.5.5.7.26 (id-pkix 26); see
+   Section 6.  The CAdES binding example below therefore encodes id-bt-
+   cades as 1.3.6.1.5.5.7.26.1 ({ id-bt 1 }).
 
 A.1.  Certificate with Default Binding
 
