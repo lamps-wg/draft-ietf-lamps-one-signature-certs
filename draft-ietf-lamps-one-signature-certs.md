@@ -154,15 +154,15 @@ This document takes this one step further and allows validation at any time in t
 
 An alternate approach for a single signature credential could have certified the hash value of the to-be-signed document. This approach was not taken because verification would be different than other digitally signed documents.  The approach taken allows existing certificate path validation and digital signature validation implementations to process certificates that are associated with one and only one document signature.
 
-### Extension criticality
+### Extension Criticality
 
 The signedDocumentBinding extension never renders the certificate itself invalid. For a relying party that checks it, it can at most affect the outcome of validating a particular signed document.
 
-An extension whose content can render the certificate itself invalid, such as name constraints, must be marked critical {{RFC5280}} as a certificate that does not satisfy the constraint fails path validation. An extension that only defines what the certificate can be used for, such as the extended key usage extension, does not render the certificate itself invalid, but rather constrains what the certificate can be used for. This extension MAY, at the option of the issuer, be marked critical or non-critical {{RFC5280}}. The signedDocumentBinding extension is of the latter kind and therefore fits better in the category of extension where criticality is not required.
+An extension whose content can render the certificate itself invalid, such as name constraints, must be marked critical {{RFC5280}}. A certificate that does not satisfy the constraint fails path validation. An extension that only defines what the certificate may be used for, such as the extended key usage extension, does not render the certificate itself invalid and MAY, at the option of the issuer, be marked critical or non-critical {{RFC5280}}. The signedDocumentBinding extension is of the latter kind, and therefore belongs to the category of extensions for which criticality is not required.
 
-This extension is useful even when set to non critical. When present, and regardless of criticality, the extension always improves the protection of the signer: it prevents the signer from being held accountable for any signature that does not match the content it records.
+This extension is useful even when set to non-critical. When present, and regardless of criticality, the extension always improves the protection of the signer: it prevents the signer from being held accountable for any signature that does not match the content it records.
 
-Certificates issued for keys used to sign only one document is common practice without the use of this extension. It is common in such signature services to keep audit records that can bind all issued certificates to what document that was signed. Issuing a certificate in accordance with a signedDocumentBinding extension increase protection of the verifier and the signer, even if it is non critical without introducing new threats compared with a certificate without the extension.
+Issuing certificates whose key is used to sign a single document is common practice even without this extension. Such signature services commonly keep audit records binding each issued certificate to the document that was signed. Including the signedDocumentBinding extension increases the protection of both the signer and the verifier, even when non-critical, and introduces no new threat compared with a certificate that does not carry the extension.
 
 Electronic signatures are created and validated under many different assurance levels. An issuer for which marking this extension critical is appropriate can do so; this specification does not assume that every signing implementation requires this information to be marked critical.
 
@@ -289,7 +289,9 @@ This `bindingType` MUST NOT be used when the data to be signed includes either t
 Identifier: id-bt-cades
 
 For CMS {{RFC5652}} or European Telecommunications Standards Institute (ETSI) CAdES {{CADES}} signatures incorporating SigningCertificate or SigningCertificateV2 attributes {{RFC5035}} in signedAttrs,
-the `dataTbsHash` value is computed over the DER encoding of the signed attributes (signedAttrs in SignerInfo), with the SET OF used as input to the signature {{RFC5652}}, with any SigningCertificate or SigningCertificateV2 attributes removed and the remaining attributes re-encoded as a DER SET OF.
+the `dataTbsHash` value is computed over the signedAttrs, with any SigningCertificate and SigningCertificateV2 attributes removed and the remaining attributes DER-encoded as a SET OF.
+
+This is the same encoding that CMS uses when it takes signedAttrs as input to the signature {{RFC5652}}: the implicit tag of the signedAttrs field is replaced by the universal SET OF tag. The only difference here is that the SigningCertificate and SigningCertificateV2 attributes are excluded.
 
 This `bindingType` also applies to Portable Document Format (PDF) {{ISOPDF2}} and ETSI PDF Advanced Electronic Signatures (PAdES) {{PADES}} signed documents when applicable due to its use of CMS for signing.
 
